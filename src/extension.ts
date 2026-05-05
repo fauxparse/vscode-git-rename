@@ -62,8 +62,6 @@ async function gitMove(file: vscode.Uri): Promise<void> {
   const newPath = vscode.Uri.joinPath(wsFolder.uri, newRelativePath);
 
   const gitPath = getGitPath();
-  const command = `${gitPath} mv "${file.fsPath}" "${newPath.fsPath}"`;
-  log(command);
 
   terminal = terminal ?? vscode.window.createTerminal({
     cwd: wsFolder.uri.fsPath,
@@ -72,7 +70,27 @@ async function gitMove(file: vscode.Uri): Promise<void> {
 
   // cd to the file location, to put git to the context of the right submodule
   terminal.sendText(`cd "${path.dirname(newPath.fsPath)}"`);
-  terminal.sendText(command);
+
+  const performRename = (oldName: string, newName: string) => {
+    if (!terminal) {
+      vscode.window.showErrorMessage("Terminal is not available.");
+      return;
+    }
+
+    const command = `${gitPath} mv "${oldName}" "${newName}"`;
+    log(command);
+
+    terminal.sendText(command);
+  };
+
+  if (file.fsPath.toLowerCase() === newPath.fsPath.toLowerCase()) {
+    const tempName = `${newPath.fsPath}.temp`;
+    performRename(file.fsPath, tempName);
+    performRename(tempName, newPath.fsPath);
+  } else {
+    performRename(file.fsPath, newPath.fsPath);
+  }
+
   terminal.show(true);
 }
 
